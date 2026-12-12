@@ -1,5 +1,7 @@
 # P4 Maps
 
+[![B1G Maps: Extended Edition (All P4 Schools)](https://img.youtube.com/vi/873YaCbbzKA/0.jpg)](https://www.youtube.com/watch?v=873YaCbbzKA)
+
 Procedural Blender Cycles pipeline for a 2:55 miniature diorama flyover of all 68 Power 4 and
 Notre Dame college football campuses, 19 regional U.S. landmarks, 72 extruded 3D logos, and a
 curved-America finale featuring the four conference emblems and CFP National Championship Trophy.
