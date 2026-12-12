@@ -81,3 +81,4 @@ optional source packs if you want to refresh or customize them:
 - `scripts/fetch_usgs_aerial_biomes.py` downloads and tiles 2K USGS NAIP aerial orthophotos.
 - `scripts/bake_fft_ocean_maps.py` bakes seamless 1K Tessendorf FFT ocean maps via Blender's Ocean modifier.
 - `scripts/bake_p4_lods.py` builds 512 px / 18k-face distant LOD GLBs in `assets/lods/`.
+- `scripts/render_asset_previews.py` renders 512 × 512 studio `preview.png` thumbnails next to every `model.glb`.
