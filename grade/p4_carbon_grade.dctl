@@ -1,0 +1,105 @@
+// Power 4 + Notre Dame + CFP Trophy ("P4 Maps") - Carbon V5 Broadcast Master Finishing DCTL (60fps temporal-clean)
+//   - Softened optical clarity (0.05 instead of 0.20) so fast-moving tree canopies stay silky smooth with ZERO high-freq buzz!
+
+__DEVICE__ float clamp01(float x) {
+    return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x);
+}
+
+__DEVICE__ float smoothstep_f(float e0, float e1, float x) {
+    float t = clamp01((x - e0) / (e1 - e0));
+    return t * t * (3.0f - 2.0f * t);
+}
+
+__DEVICE__ float tone_curve(float v) {
+    float x = clamp01(v);
+    float y = _powf(x, 0.965f) * 1.015f;
+    if (y > 0.84f) {
+        float t = (y - 0.84f) / 0.24f;
+        y = 0.84f + 0.155f * (t / (1.0f + 0.55f * t));
+    }
+    return clamp01(y);
+}
+
+__DEVICE__ float3 grade_pixel(float3 c) {
+    float r = tone_curve(c.x);
+    float g = tone_curve(c.y);
+    float b = tone_curve(c.z);
+    float luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+
+    float hi_prot = 1.0f - smoothstep_f(0.84f, 1.0f, luma);
+    float lo_prot = smoothstep_f(0.02f, 0.14f, luma);
+    float s_amp = 0.020f * hi_prot * lo_prot;
+    r = clamp01(r - s_amp * _sinf(6.283185f * r));
+    g = clamp01(g - s_amp * _sinf(6.283185f * g));
+    b = clamp01(b - s_amp * _sinf(6.283185f * b));
+
+    float cool_protect = smoothstep_f(0.01f, 0.10f, b - r);
+    float warm_allow = 1.0f - 0.90f * cool_protect;
+    float hi_w = smoothstep_f(0.38f, 0.80f, luma) * (1.0f - 0.50f * smoothstep_f(0.88f, 1.0f, luma)) * warm_allow;
+    r += hi_w * 0.022f;
+    g += hi_w * 0.007f;
+    b -= hi_w * 0.013f;
+
+    float mx = _fmaxf(r, _fmaxf(g, b));
+    float mn = _fminf(r, _fminf(g, b));
+    float sat = (mx - mn) / (mx + 1e-5f);
+    float lm2 = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+    float vib = 1.0f + 0.070f * (1.0f - 0.75f * sat) * lo_prot;
+    r = clamp01(lm2 + (r - lm2) * vib);
+    g = clamp01(lm2 + (g - lm2) * vib);
+    b = clamp01(lm2 + (b - lm2) * vib);
+    return make_float3(r, g, b);
+}
+
+__DEVICE__ float3 sample_px(__TEXTURE__ rT, __TEXTURE__ gT, __TEXTURE__ bT, int x, int y, int w, int h) {
+    int cx = x < 0 ? 0 : (x >= w ? w - 1 : x);
+    int cy = y < 0 ? 0 : (y >= h ? h - 1 : y);
+    return make_float3(_tex2D(rT, cx, cy), _tex2D(gT, cx, cy), _tex2D(bT, cx, cy));
+}
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, __TEXTURE__ p_TexR, __TEXTURE__ p_TexG, __TEXTURE__ p_TexB) {
+    float3 raw = sample_px(p_TexR, p_TexG, p_TexB, p_X, p_Y, p_Width, p_Height);
+
+    // Whisper-gentle micro-clarity (0.05) — keeps stadiums sharp while eliminating tree-canopy aliasing/buzz!
+    float3 b_avg = (sample_px(p_TexR, p_TexG, p_TexB, p_X - 2, p_Y, p_Width, p_Height)
+                  + sample_px(p_TexR, p_TexG, p_TexB, p_X + 2, p_Y, p_Width, p_Height)
+                  + sample_px(p_TexR, p_TexG, p_TexB, p_X, p_Y - 2, p_Width, p_Height)
+                  + sample_px(p_TexR, p_TexG, p_TexB, p_X, p_Y + 2, p_Width, p_Height)) * 0.25f;
+    float raw_l = 0.2126f * raw.x + 0.7152f * raw.y + 0.0722f * raw.z;
+    float mid_w = clamp01(raw_l * 3.0f) * clamp01((0.88f - raw_l) * 3.5f);
+    float3 sharp = raw + (raw - b_avg) * (0.05f * mid_w);
+
+    float3 out = grade_pixel(sharp);
+
+    // Refined highlight bloom (threshold 0.84)
+    float3 bloom = make_float3(0.0f, 0.0f, 0.0f);
+    float wsum = 0.0f;
+    int dx[8] = {1, 0, -1, 0, 1, -1, -1, 1};
+    int dy[8] = {0, 1, 0, -1, 1, 1, -1, -1};
+    for (int ring = 0; ring < 2; ring++) {
+        int rad = (ring == 0) ? 7 : 18;
+        float rw = (ring == 0) ? 1.0f : 0.60f;
+        for (int k = 0; k < 8; k++) {
+            float3 s = sample_px(p_TexR, p_TexG, p_TexB, p_X + dx[k] * rad, p_Y + dy[k] * rad, p_Width, p_Height);
+            float sl = 0.2126f * s.x + 0.7152f * s.y + 0.0722f * s.z;
+            float ex = sl > 0.84f ? (sl - 0.84f) / 0.16f : 0.0f;
+            float gw = ex * ex * rw;
+            bloom.x += s.x * gw;
+            bloom.y += s.y * gw;
+            bloom.z += s.z * gw;
+            wsum += rw;
+        }
+    }
+    bloom = bloom * (1.0f / wsum);
+    out.x += bloom.x * 0.10f;
+    out.y += bloom.y * 0.09f;
+    out.z += bloom.z * 0.075f;
+
+    float ux = ((float)p_X / (float)p_Width) * 2.0f - 1.0f;
+    float uy = ((float)p_Y / (float)p_Height) * 2.0f - 1.0f;
+    float r2 = ux * ux * 0.85f + uy * uy;
+    float vig = 1.0f - 0.048f * clamp01((r2 - 0.42f) / 1.15f);
+    out = out * vig;
+
+    return make_float3(clamp01(out.x), clamp01(out.y), clamp01(out.z));
+}

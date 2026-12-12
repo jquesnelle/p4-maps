@@ -1,0 +1,12 @@
+[project]
+name = "p4-maps"
+version = "1.0.0"
+description = "Procedural Blender 5.2+ Cycles pipeline for the Power 4 + Notre Dame nationwide miniature diorama commercial."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "opencv-python>=4.9",
+    "pillow>=10.2",
+]

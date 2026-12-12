@@ -1,0 +1,24 @@
+# Generated scenes, renders, and exported masters
+build/
+renders/
+final/
+out/
+debug/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Blender backup and temp files
+*.blend1
+*.blend2
+*.blend@
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
