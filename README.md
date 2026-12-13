@@ -6,6 +6,12 @@ Procedural Blender Cycles pipeline for a 2:55 miniature diorama flyover of all 6
 Notre Dame college football campuses, 19 regional U.S. landmarks, 72 extruded 3D logos, and a
 curved-America finale featuring the four conference emblems and CFP National Championship Trophy.
 
+## Desktop wallpaper
+
+[![Power 4 + Notre Dame Curved-America Finale (4K Wallpaper)](wallpaper/p4_maps_finale_4k.png)](wallpaper/p4_maps_finale_4k.png)
+
+Full **3840 × 2160** desktop wallpaper: [`wallpaper/p4_maps_finale_4k.png`](wallpaper/p4_maps_finale_4k.png).
+
 ## Supported platforms
 
 | Platform | CPU / GPU rendering | Notes |
@@ -84,3 +90,4 @@ optional source packs if you want to refresh or customize them:
 - `scripts/bake_fft_ocean_maps.py` bakes seamless 1K Tessendorf FFT ocean maps via Blender's Ocean modifier.
 - `scripts/bake_p4_lods.py` builds 512 px / 18k-face distant LOD GLBs in `assets/lods/`.
 - `scripts/render_asset_previews.py` renders 512 × 512 studio `preview.png` thumbnails next to every `model.glb`.
+- `scripts/render_wallpaper_4k.py` renders a 3840 × 2160 high-sample still of the Act 5 finale hero shot.
